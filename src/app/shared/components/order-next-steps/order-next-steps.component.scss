@@ -1,0 +1,95 @@
+// Dark by default (sits on the payment success page); `.light` for white cards.
+:host {
+  --ns-surface:  rgba(255, 255, 255, .06);
+  --ns-border:   rgba(66, 170, 20, .35);
+  --ns-text:     #fff;
+  --ns-muted:    rgba(255, 255, 255, .68);
+  --ns-accent:   var(--green-light);
+  --ns-img-bg:   rgba(255, 255, 255, .92);
+
+  display: flex; flex-direction: column; gap: 16px;
+  width: 100%; text-align: left; margin: 8px 0 24px;
+}
+
+:host(.light) {
+  --ns-surface:  #f6faf4;
+  --ns-border:   var(--border, #e2ede2);
+  --ns-text:     var(--dark, #151F21);
+  --ns-muted:    #5d6b6d;
+  --ns-accent:   var(--green-dark, #338a0f);
+  --ns-img-bg:   #fff;
+}
+
+section {
+  background: var(--ns-surface);
+  border: 1px solid var(--ns-border);
+  border-radius: 14px; padding: 16px 18px;
+}
+
+// ── Delivery ────────────────────────────────────────────────────────────────────
+.ns-delivery-head { display: flex; gap: 14px; align-items: flex-start; }
+.ns-icon { font-size: 1.7rem; line-height: 1; }
+.ns-kicker {
+  margin: 0; font-size: .7rem; font-weight: 700; letter-spacing: 1.4px;
+  text-transform: uppercase; color: var(--ns-accent);
+}
+.ns-date {
+  margin: 4px 0 2px; font-size: 1.05rem; font-weight: 800; color: var(--ns-text);
+  &::first-letter { text-transform: uppercase; }
+}
+.ns-note { margin: 0; font-size: .84rem; color: var(--ns-muted); line-height: 1.45; }
+
+.ns-track-btn {
+  display: block; margin-top: 14px; padding: 11px 16px; border-radius: 10px;
+  text-align: center; font-weight: 800; font-size: .92rem; text-decoration: none;
+  color: #fff; background: var(--green);
+  transition: background .2s;
+  &:hover { background: var(--green-dark); }
+}
+.ns-track-hint { margin: 8px 0 0; font-size: .78rem; color: var(--ns-muted); text-align: center; }
+
+// ── Recommendations ─────────────────────────────────────────────────────────────
+.ns-section-title { margin: 0 0 12px; font-size: .95rem; font-weight: 800; color: var(--ns-text); }
+.ns-rec-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.ns-rec {
+  display: flex; gap: 10px; align-items: center;
+  border: 1px solid var(--ns-border); border-radius: 12px; padding: 10px;
+}
+.ns-rec-img {
+  flex-shrink: 0; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;
+  background: var(--ns-img-bg);
+  display: flex; align-items: center; justify-content: center;
+  img { width: 100%; height: 100%; object-fit: contain; }
+}
+.ns-rec-emoji { font-size: 1.8rem; }
+.ns-rec-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.ns-rec-name {
+  font-size: .84rem; font-weight: 700; color: var(--ns-text); text-decoration: none; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  &:hover { text-decoration: underline; }
+}
+.ns-rec-price { font-size: .84rem; font-weight: 800; color: var(--ns-accent); }
+.ns-rec-add {
+  align-self: flex-start; border: none; cursor: pointer;
+  background: var(--green); color: #fff; font-weight: 700; font-size: .76rem;
+  padding: 6px 10px; border-radius: 8px; transition: background .2s;
+  &:hover:not(:disabled) { background: var(--green-dark); }
+  &:disabled { opacity: .6; cursor: default; }
+}
+.ns-rec-added { font-size: .78rem; font-weight: 700; color: var(--ns-accent); }
+.ns-checkout-link {
+  display: inline-block; margin-top: 12px; font-weight: 800; font-size: .88rem;
+  color: var(--ns-accent); text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+// ── Instagram ───────────────────────────────────────────────────────────────────
+.ns-instagram {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 12px 16px; border-radius: 12px; text-decoration: none;
+  color: #fff; font-size: .9rem;
+  background: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888);
+  transition: transform .15s, filter .2s;
+  &:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  strong { font-weight: 800; }
+}

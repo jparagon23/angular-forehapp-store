@@ -191,6 +191,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     ).subscribe(order => {
       if (order!.checkoutUrl) {
         window.location.href = order!.checkoutUrl;
+      } else {
+        // Cash, transfer or cash on delivery: same confirmation page as MercadoPago
+        this.router.navigate(['/payment/success'], { queryParams: { order_id: order!.orderId } });
       }
     });
 

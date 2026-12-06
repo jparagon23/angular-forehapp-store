@@ -1,4 +1,4 @@
-﻿<div class="thanks-page">
+<div class="thanks-page">
   <div class="card">
 
     <!-- Loading -->
@@ -18,8 +18,23 @@
     <!-- Success -->
     <ng-container *ngIf="!loading && !error && order">
       <div class="checkmark">✅</div>
-      <h1>¡Pago <span>exitoso</span>!</h1>
-      <p>Tu pedido fue procesado correctamente. Pronto recibirás un correo de confirmación con los detalles.</p>
+
+      <ng-container *ngIf="order.paymentMethod === 'MERCADO_PAGO'; else orderReceived">
+        <h1>¡Pago <span>exitoso</span>!</h1>
+        <p>Tu pedido fue procesado correctamente. Te enviamos un correo de confirmación con los detalles.</p>
+      </ng-container>
+      <ng-template #orderReceived>
+        <h1>¡Pedido <span>recibido</span>!</h1>
+        <p *ngIf="order.paymentMethod === 'CASH_ON_DELIVERY'">
+          Pagarás <strong>{{ order.total | currencyCop }}</strong> en efectivo al recibir tu pedido.
+        </p>
+        <p *ngIf="order.paymentMethod === 'CASH'">
+          Te contactaremos para coordinar el pago en efectivo. Te avisaremos por correo cuando lo confirmemos.
+        </p>
+        <p *ngIf="order.paymentMethod === 'TRANSFER'">
+          Te enviamos los datos bancarios a tu correo. Confirmamos la transferencia en máximo 24 horas.
+        </p>
+      </ng-template>
 
       <div class="order-box">
         <div class="order-label">Número de orden</div>
@@ -37,11 +52,7 @@
         </div>
       </div>
 
-      <div class="steps">
-        <div class="step"><div class="step-icon">📦</div> Preparando tu pedido</div>
-        <div class="step"><div class="step-icon">🚚</div> Envío en 2–4 días hábiles</div>
-        <div class="step"><div class="step-icon">🎾</div> ¡Listo para jugar!</div>
-      </div>
+      <app-order-next-steps [order]="order" [loggedIn]="isLoggedIn()"></app-order-next-steps>
 
       <a routerLink="/" class="back-btn">← Seguir comprando</a>
 

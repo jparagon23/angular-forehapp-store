@@ -315,27 +315,10 @@
     <ng-container *ngIf="createdOrder$ | async as confirmedOrder; else payCardTpl">
       <div class="pay-card">
 
-        <!-- MP: redirecting -->
-        <div class="redirect-msg" *ngIf="confirmedOrder.checkoutUrl">
+        <!-- MP: off to MercadoPago. Other methods: off to the confirmation page -->
+        <div class="redirect-msg">
           <span class="btn-spinner"></span>
-          <p>Redirigiendo a MercadoPago...</p>
-        </div>
-
-        <!-- CASH / TRANSFER / COD: confirmation screen -->
-        <div class="order-confirmed" *ngIf="!confirmedOrder.checkoutUrl">
-          <div class="oc-check">✅</div>
-          <h2 class="oc-title">Pedido #{{ confirmedOrder.orderId }} creado</h2>
-          <p class="oc-total">Total: <strong>{{ confirmedOrder.total | currencyCop }}</strong></p>
-          <p class="oc-msg" *ngIf="confirmedOrder.paymentMethod === 'CASH'">
-            Un administrador verificará tu pago en efectivo y te notificará por email cuando sea aprobado.
-          </p>
-          <p class="oc-msg" *ngIf="confirmedOrder.paymentMethod === 'TRANSFER'">
-            Un administrador verificará tu transferencia bancaria y te notificará por email cuando sea aprobado.
-          </p>
-          <p class="oc-msg" *ngIf="confirmedOrder.paymentMethod === 'CASH_ON_DELIVERY'">
-            Tu pedido ya está siendo preparado. Pagarás <strong>{{ confirmedOrder.total | currencyCop }}</strong> al momento de la entrega.
-          </p>
-          <a routerLink="/orders" class="btn-view-orders">Ver mis pedidos →</a>
+          <p>{{ confirmedOrder.checkoutUrl ? 'Redirigiendo a MercadoPago...' : 'Confirmando tu pedido...' }}</p>
         </div>
 
       </div>

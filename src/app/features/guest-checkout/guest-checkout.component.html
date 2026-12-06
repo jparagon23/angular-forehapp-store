@@ -461,6 +461,8 @@
         <p>Pagarás en efectivo al recibir tu pedido. Asegúrate de tener el monto exacto disponible.</p>
       </div>
 
+      <app-order-next-steps [order]="order" theme="light"></app-order-next-steps>
+
       <!-- Optional: create account (only when email didn't exist) -->
       <div class="conf-create-account" *ngIf="emailExists() === false && !accountCreated()">
         <h3>¿Guardar tus datos para compras futuras?</h3>
