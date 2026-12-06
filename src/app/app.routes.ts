@@ -58,6 +58,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/orders/orders.component').then(m => m.OrdersComponent),
   },
   {
+    path: 'orders/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/order-tracking/order-tracking.component').then(m => m.OrderTrackingComponent),
+  },
+  {
     path: 'wishlist',
     loadComponent: () => import('./features/wishlist/wishlist.component').then(m => m.WishlistComponent),
     canActivate: [authGuard],

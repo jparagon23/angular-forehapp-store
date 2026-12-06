@@ -17,6 +17,7 @@ import { AuthResponse } from '../../core/models/auth.model';
 import { apiCode, apiMessage } from '../../core/models/api-error.model';
 import { AuthUser, loginSuccess } from '../../store/auth/auth.actions';
 import { CurrencyCopPipe } from '../../shared/pipes/currency-cop.pipe';
+import { OrderNextStepsComponent } from '../../shared/components/order-next-steps/order-next-steps.component';
 import { NavbarComponent } from '../../shared/components/navbar/navbar.component';
 import { resolveRole } from '../../core/utils/jwt.utils';
 import { loadCart } from '../../store/cart/cart.actions';
@@ -29,7 +30,7 @@ import { TrafficTrackerService } from '../../core/services/traffic-tracker.servi
 @Component({
   selector: 'app-guest-checkout',
   standalone: true,
-  imports: [NgFor, NgIf, FormsModule, RouterLink, CurrencyCopPipe, NavbarComponent],
+  imports: [NgFor, NgIf, FormsModule, RouterLink, CurrencyCopPipe, NavbarComponent, OrderNextStepsComponent],
   templateUrl: './guest-checkout.component.html',
   styleUrl: './guest-checkout.component.scss',
 })

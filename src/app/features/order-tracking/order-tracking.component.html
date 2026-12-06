@@ -1,0 +1,114 @@
+<app-navbar></app-navbar>
+
+<div class="tr-page">
+  <div class="tr-wrap">
+
+    <a routerLink="/orders" class="tr-back">← Mis pedidos</a>
+
+    <!-- Loading -->
+    <div class="tr-state" *ngIf="loading()">
+      <div class="tr-spinner"></div>
+      <p>Cargando tu pedido...</p>
+    </div>
+
+    <!-- Not found / not yours -->
+    <div class="tr-state" *ngIf="!loading() && notFound()">
+      <p class="tr-state-title">No encontramos este pedido en tu cuenta</p>
+      <p>Si compraste como invitado, inicia sesión con el mismo correo de la compra para verlo.</p>
+      <a routerLink="/orders" class="tr-btn">Ver mis pedidos</a>
+    </div>
+
+    <ng-container *ngIf="!loading() && order() as order">
+
+      <div class="tr-header">
+        <h1>Pedido FH-{{ order.orderId }}</h1>
+        <p class="tr-sub">Hecho el {{ order.createdAt | date:"d 'de' MMMM, h:mm a" }}</p>
+      </div>
+
+      <!-- Headline: estimated delivery / delivered / cancelled -->
+      <section class="tr-hero" *ngIf="headline() as h" [ngClass]="h.kind">
+        <span class="tr-hero-icon" aria-hidden="true">
+          {{ h.kind === 'delivered' ? '🎾' : h.kind === 'cancelled' ? '✕' : '🚚' }}
+        </span>
+        <div>
+          <p class="tr-hero-kicker" *ngIf="h.kind === 'estimate'">Fecha estimada de entrega</p>
+          <p class="tr-hero-text">{{ h.text }}</p>
+          <p class="tr-hero-note" *ngIf="h.kind === 'estimate'">
+            Calculada en días hábiles. Te avisaremos por correo en cada paso.
+          </p>
+        </div>
+      </section>
+
+      <!-- MercadoPago still pending -->
+      <a class="tr-mp-pay"
+         *ngIf="order.paymentMethod === 'MERCADO_PAGO' && order.paymentStatus === 'PENDING' && order.checkoutUrl"
+         [href]="order.checkoutUrl">
+        Completar pago en MercadoPago →
+      </a>
+
+      <!-- One timeline per store (each one ships on its own) -->
+      <section class="tr-group" *ngFor="let g of order.sellerGroups">
+        <div class="tr-group-head">
+          <span class="tr-store">
+            {{ order.sellerGroups.length > 1 ? 'Envío de ' : 'Vendido por ' }}<strong>{{ g.storeName | titlecase }}</strong>
+          </span>
+        </div>
+
+        <div class="tr-cancelled" *ngIf="g.status === 'CANCELLED'">
+          Este envío fue cancelado. Si ya pagaste, te contactaremos para el reembolso.
+        </div>
+
+        <ol class="tr-steps" *ngIf="g.status !== 'CANCELLED'">
+          <li *ngFor="let s of stepsByGroup()[g.groupId]; let last = last"
+              [class.done]="s.done" [class.current]="s.current" [class.last]="last">
+            <span class="tr-dot" aria-hidden="true">
+              <svg *ngIf="s.done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                   stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <div class="tr-step-body">
+              <span class="tr-step-label">{{ s.label }}</span>
+              <span class="tr-step-date" *ngIf="s.date">{{ s.date | date:"EEE d MMM, h:mm a" }}</span>
+              <span class="tr-step-detail" *ngIf="s.detail">{{ s.detail }}</span>
+
+              <!-- Carrier tracking number on the "on its way" step -->
+              <div class="tr-guide" *ngIf="s.label === 'En camino' && s.done && g.trackingNumber">
+                <span>Guía: <strong>{{ g.trackingNumber }}</strong></span>
+                <button type="button" (click)="copyTracking(g)">
+                  {{ copiedGroupId() === g.groupId ? '✓ Copiada' : 'Copiar' }}
+                </button>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="tr-items">
+          <div class="tr-item" *ngFor="let item of g.items">
+            <div class="tr-item-info">
+              <span class="tr-item-name">{{ item.productTitle }}</span>
+              <span class="tr-item-attrs" *ngIf="item.attributes?.length">{{ itemAttributes(item.attributes) }}</span>
+            </div>
+            <span class="tr-item-qty">× {{ item.quantity }}</span>
+            <span class="tr-item-price">{{ item.subtotal | currencyCop }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Address + total -->
+      <section class="tr-summary">
+        <div class="tr-summary-row">
+          <span>Dirección de entrega</span>
+          <strong>{{ order.shippingAddress }}, {{ order.shippingCity }}</strong>
+        </div>
+        <div class="tr-summary-row">
+          <span>Total</span>
+          <strong>{{ order.total | currencyCop }}</strong>
+        </div>
+      </section>
+
+      <a class="tr-instagram" [href]="instagramUrl" target="_blank" rel="noopener">
+        Síguenos en Instagram <strong>&#64;{{ instagramHandle }}</strong>
+      </a>
+
+    </ng-container>
+  </div>
+</div>

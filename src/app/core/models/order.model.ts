@@ -50,7 +50,9 @@ export interface OrderSellerGroup {
   subtotal: number;
   shippingCost: number;
   trackingNumber: string | null;
+  preparedAt?: string | null;
   shippedAt: string | null;
+  deliveredAt?: string | null;
   items: OrderItemResponse[];
 }
 

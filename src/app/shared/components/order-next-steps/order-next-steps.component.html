@@ -1,0 +1,59 @@
+<!-- Estimated delivery + tracking -->
+<section class="ns-delivery" *ngIf="order().paymentStatus !== 'CANCELLED'">
+  <div class="ns-delivery-head">
+    <span class="ns-icon" aria-hidden="true">🚚</span>
+    <div>
+      <p class="ns-kicker">Fecha estimada de entrega</p>
+      <p class="ns-date">{{ deliveryText() }}</p>
+      <p class="ns-note">{{ deliveryNote() }}</p>
+    </div>
+  </div>
+
+  <a *ngIf="loggedIn()" class="ns-track-btn" [routerLink]="trackingLink()">
+    Seguir mi envío →
+  </a>
+  <ng-container *ngIf="!loggedIn()">
+    <a class="ns-track-btn" routerLink="/login" [queryParams]="{ redirect: trackingLink() }">
+      Inicia sesión para seguir tu envío →
+    </a>
+    <p class="ns-track-hint">Usa el mismo correo de tu compra. Si aún no tienes cuenta, puedes crearla ahí.</p>
+  </ng-container>
+</section>
+
+<!-- Pair it with your purchase -->
+<section class="ns-recs" *ngIf="recommendations().length">
+  <p class="ns-section-title">Combínalo con tu compra</p>
+  <div class="ns-rec-list">
+    <div class="ns-rec" *ngFor="let p of recommendations()">
+      <a class="ns-rec-img" [routerLink]="['/product', p.id]">
+        <img *ngIf="p.image" [src]="p.image" [alt]="p.name" loading="lazy">
+        <span *ngIf="!p.image" class="ns-rec-emoji">{{ p.emoji }}</span>
+      </a>
+      <div class="ns-rec-info">
+        <a class="ns-rec-name" [routerLink]="['/product', p.id]">{{ p.name }}</a>
+        <span class="ns-rec-price">
+          <span *ngIf="needsOptions(p)">Desde </span>{{ p.price | currencyCop }}
+        </span>
+        <button *ngIf="!addedIds().has(p.id)" class="ns-rec-add"
+                [disabled]="addingId() === p.id" (click)="addToCart(p)">
+          {{ addingId() === p.id ? 'Agregando...' : (needsOptions(p) ? 'Elegir opción' : 'Agregar al carrito') }}
+        </button>
+        <span *ngIf="addedIds().has(p.id)" class="ns-rec-added">✓ En tu carrito</span>
+      </div>
+    </div>
+  </div>
+  <a *ngIf="addedIds().size" class="ns-checkout-link" routerLink="/checkout/start">
+    Ir a pagar →
+  </a>
+</section>
+
+<!-- Instagram -->
+<a class="ns-instagram" [href]="instagramUrl" target="_blank" rel="noopener">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="2" width="20" height="20" rx="5"/>
+    <circle cx="12" cy="12" r="4"/>
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+  </svg>
+  <span>Síguenos en Instagram <strong>&#64;{{ instagramHandle }}</strong></span>
+</a>

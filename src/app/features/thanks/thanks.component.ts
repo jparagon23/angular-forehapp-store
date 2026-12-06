@@ -1,14 +1,18 @@
 import { Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { isPlatformBrowser, NgIf } from '@angular/common';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { OrderService } from '../../core/services/order.service';
 import { OrderResponse } from '../../core/models/order.model';
 import { CurrencyCopPipe } from '../../shared/pipes/currency-cop.pipe';
+import { OrderNextStepsComponent } from '../../shared/components/order-next-steps/order-next-steps.component';
+import { selectIsLoggedIn } from '../../store/auth/auth.selectors';
 
 @Component({
   selector: 'app-thanks',
   standalone: true,
-  imports: [RouterLink, NgIf, CurrencyCopPipe],
+  imports: [RouterLink, NgIf, CurrencyCopPipe, OrderNextStepsComponent],
   templateUrl: './thanks.component.html',
   styleUrl: './thanks.component.scss',
 })
@@ -16,6 +20,9 @@ export class ThanksComponent implements OnInit {
   private route        = inject(ActivatedRoute);
   private orderService = inject(OrderService);
   private platformId   = inject(PLATFORM_ID);
+  private store        = inject(Store);
+
+  isLoggedIn = toSignal(this.store.select(selectIsLoggedIn), { initialValue: false });
 
   loading = true;
   order: OrderResponse | null = null;
