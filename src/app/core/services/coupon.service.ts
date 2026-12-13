@@ -49,6 +49,15 @@ export class CouponService {
     return this.http.patch<CouponResponse>(`${this.base}/stores/${storeId}/coupons/${couponId}/deactivate`, {});
   }
 
+  activateCoupon(storeId: number, couponId: number): Observable<CouponResponse> {
+    return this.http.patch<CouponResponse>(`${this.base}/stores/${storeId}/coupons/${couponId}/activate`, {});
+  }
+
+  /** Only for coupons nobody used yet (409 COUPON_IN_USE otherwise). */
+  deleteCoupon(storeId: number, couponId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/stores/${storeId}/coupons/${couponId}`);
+  }
+
   // Admin endpoints
   getAllCoupons(page = 0, size = 20): Observable<CouponPageResponse> {
     return this.http.get<CouponPageResponse>(`${this.base}/admin/coupons`, {

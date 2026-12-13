@@ -12,7 +12,8 @@ export interface CouponResponse {
   minOrderAmount: number | null;
   maxUses: number | null;
   usesCount: number;
-  maxUsesPerUser: number;
+  /** Times the same buyer (account or guest email) can use it; null = no limit. */
+  maxUsesPerUser: number | null;
   validFrom: string;
   validUntil: string | null;
   status: CouponStatus;
@@ -56,7 +57,8 @@ export interface CreateCouponRequest {
   discountValue?: number;
   minOrderAmount?: number;
   maxUses?: number;
-  maxUsesPerUser: number;
+  /** Omit or null = no limit per buyer. */
+  maxUsesPerUser?: number | null;
   validFrom: string;
   validUntil?: string;
 }
@@ -68,7 +70,7 @@ export interface CreateDonationCouponRequest {
   foundationId: number;
   minOrderAmount?: number | null;
   maxUses?: number | null;
-  maxUsesPerUser: number;
+  maxUsesPerUser?: number | null;
   validFrom: string;
   validUntil?: string | null;
 }

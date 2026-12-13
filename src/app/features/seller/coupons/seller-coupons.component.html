@@ -32,8 +32,27 @@
     <button class="btn-new" (click)="openCreate()">Crear tu primer cupón</button>
   </div>
 
+  <!-- Filter -->
+  <div class="sc-filters" *ngIf="!loading() && coupons().length > 0" role="tablist">
+    <button type="button" [class.on]="filter() === 'active'" (click)="setFilter('active')">
+      Activos <span>{{ activeCount() }}</span>
+    </button>
+    <button type="button" [class.on]="filter() === 'inactive'" (click)="setFilter('inactive')">
+      Inactivos y vencidos <span>{{ inactiveCount() }}</span>
+    </button>
+    <button type="button" [class.on]="filter() === 'all'" (click)="setFilter('all')">
+      Todos <span>{{ coupons().length }}</span>
+    </button>
+  </div>
+
+  <div class="sc-error" *ngIf="actionError()">{{ actionError() }}</div>
+
+  <div class="sc-filter-empty" *ngIf="!loading() && coupons().length > 0 && visibleCoupons().length === 0">
+    {{ filter() === 'active' ? 'No tienes cupones activos.' : 'No tienes cupones inactivos ni vencidos.' }}
+  </div>
+
   <!-- Table -->
-  <div class="sc-table-wrap" *ngIf="!loading() && coupons().length > 0">
+  <div class="sc-table-wrap" *ngIf="!loading() && visibleCoupons().length > 0">
     <table class="sc-table">
       <thead>
         <tr>
@@ -46,13 +65,16 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let c of coupons()">
+        <tr *ngFor="let c of visibleCoupons()">
           <td>
             <span class="code-chip">{{ c.code }}</span>
             <span class="code-desc" *ngIf="c.description">{{ c.description }}</span>
           </td>
           <td class="td-discount">{{ discountLabel(c) }}</td>
-          <td class="td-uses">{{ usesLabel(c) }}</td>
+          <td class="td-uses">
+            {{ usesLabel(c) }}
+            <span class="per-buyer">{{ perBuyerLabel(c) }}</span>
+          </td>
           <td class="td-date">
             <span *ngIf="c.validUntil">{{ c.validUntil | date:'dd MMM yyyy' }}</span>
             <span *ngIf="!c.validUntil" class="no-exp">Sin vencimiento</span>
@@ -67,13 +89,40 @@
             </span>
           </td>
           <td class="td-actions">
-            <button class="btn-deact" *ngIf="c.status === 'ACTIVE'" (click)="deactivate(c)" title="Desactivar">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-                <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-              </svg>
-              Desactivar
-            </button>
-            <span class="td-inactive-note" *ngIf="c.status === 'INACTIVE'">Desactivado</span>
+            <ng-container *ngIf="confirmDelete() !== c.couponId; else confirmTpl">
+              <button class="btn-deact" *ngIf="c.status === 'ACTIVE' && statusIcon(c) === 'activa'"
+                      [disabled]="busyId() === c.couponId" (click)="deactivate(c)" title="Desactivar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                </svg>
+                Desactivar
+              </button>
+              <button class="btn-react" *ngIf="canReactivate(c)"
+                      [disabled]="busyId() === c.couponId" (click)="reactivate(c)" title="Volver a activar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+                </svg>
+                Reactivar
+              </button>
+              <button class="btn-delete" *ngIf="canDelete(c)"
+                      [disabled]="busyId() === c.couponId" (click)="confirmDelete.set(c.couponId)" title="Eliminar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                </svg>
+                Eliminar
+              </button>
+              <span class="td-inactive-note" *ngIf="!canDelete(c) && c.status !== 'ACTIVE'"
+                    title="Ya se usó: se guarda para el historial de pedidos y el límite por persona">
+                Usado, se conserva
+              </span>
+            </ng-container>
+            <ng-template #confirmTpl>
+              <span class="confirm-text">¿Eliminar {{ c.code }}?</span>
+              <button class="btn-delete" [disabled]="busyId() === c.couponId" (click)="remove(c)">
+                {{ busyId() === c.couponId ? 'Eliminando...' : 'Sí, eliminar' }}
+              </button>
+              <button class="btn-cancel-sm" [disabled]="busyId() === c.couponId" (click)="confirmDelete.set(null)">No</button>
+            </ng-template>
           </td>
         </tr>
       </tbody>
@@ -125,16 +174,14 @@
           <span class="err" *ngIf="hasError('discountValue')">Valor requerido y mayor a 0</span>
         </div>
         <div class="field">
-          <label>Usos por persona <span class="req">*</span></label>
-          <input type="number" formControlName="maxUsesPerUser" min="1" [class.invalid]="hasError('maxUsesPerUser')">
-          <span class="err" *ngIf="hasError('maxUsesPerUser')">Mínimo 1</span>
+          <label>Monto mínimo del grupo <span class="optional">(opcional)</span></label>
+          <input type="number" formControlName="minOrderAmount" placeholder="Sin mínimo" min="0">
         </div>
       </div>
 
       <div class="field" *ngIf="isShipping">
-        <label>Usos por persona <span class="req">*</span></label>
-        <input type="number" formControlName="maxUsesPerUser" min="1" [class.invalid]="hasError('maxUsesPerUser')">
-        <span class="err" *ngIf="hasError('maxUsesPerUser')">Mínimo 1</span>
+        <label>Monto mínimo del grupo <span class="optional">(opcional)</span></label>
+        <input type="number" formControlName="minOrderAmount" placeholder="Sin mínimo" min="0">
       </div>
 
       <div class="field">
@@ -144,12 +191,18 @@
 
       <div class="field-row">
         <div class="field">
-          <label>Monto mínimo del grupo <span class="optional">(opcional)</span></label>
-          <input type="number" formControlName="minOrderAmount" placeholder="Sin mínimo" min="0">
+          <label>Límite total de usos <span class="optional">(opcional)</span></label>
+          <input type="number" formControlName="maxUses" placeholder="Sin límite" min="1">
+          <span class="field-help">Cuántas veces se puede usar en total, entre todos los compradores.</span>
         </div>
         <div class="field">
-          <label>Límite total de usos <span class="optional">(opcional)</span></label>
-          <input type="number" formControlName="maxUses" placeholder="Ilimitado" min="1">
+          <label>Usos por persona <span class="optional">(opcional)</span></label>
+          <input type="number" formControlName="maxUsesPerUser" placeholder="Sin límite" min="1"
+                 [class.invalid]="hasError('maxUsesPerUser')">
+          <span class="err" *ngIf="hasError('maxUsesPerUser')">Mínimo 1, o déjalo vacío para no limitar</span>
+          <span class="field-help" *ngIf="!hasError('maxUsesPerUser')">
+            Cuántas veces lo puede usar un mismo comprador (por cuenta o correo). Vacío = sin límite.
+          </span>
         </div>
       </div>
 
