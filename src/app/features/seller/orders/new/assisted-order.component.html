@@ -44,22 +44,27 @@
       <div class="ao-grid">
         <label class="ao-field">
           <span>Correo *</span>
-          <input type="email" [ngModel]="email()" (ngModelChange)="email.set($event); customer.set(null)"
+          <input type="email" [ngModel]="email()"
+                 (ngModelChange)="email.set($event); customer.set(null); lookupFailed.set(false)"
                  (blur)="onEmailBlur()" placeholder="cliente@correo.com" />
         </label>
-        <label class="ao-field">
+        <!-- Only a new email is asked twice: a known one already proves it is typed right -->
+        <label class="ao-field" *ngIf="needsEmailConfirm()">
           <span>Repite el correo *</span>
           <input type="email" [ngModel]="emailConfirm()" (ngModelChange)="emailConfirm.set($event)"
-                 placeholder="Para evitar errores de escritura" />
+                 placeholder="Es nuevo: confírmalo para evitar errores" />
           <small class="ao-error" *ngIf="emailConfirm() && !emailsMatch()">Los correos no coinciden.</small>
         </label>
       </div>
       <div class="ao-customer" *ngIf="lookingUp()">Buscando…</div>
       <div class="ao-customer ao-customer-yes" *ngIf="customer()?.registered">
-        Tiene cuenta (<strong>{{ customer()!.displayName }}</strong>): el pedido quedará en su cuenta.
+        Tiene cuenta (<strong>{{ customer()!.displayName | titlecase }}</strong>): el pedido quedará en su cuenta.
       </div>
       <div class="ao-customer" *ngIf="customer() && !customer()!.registered">
         No tiene cuenta: quedará como pedido de invitado y podrá verlo si crea su cuenta con este correo.
+      </div>
+      <div class="ao-customer" *ngIf="lookupFailed()">
+        No pudimos verificar el correo; confírmalo abajo para continuar.
       </div>
       <div class="ao-customer ao-customer-yes" *ngIf="prefilledFrom() as prev">
         Ya compró en tu tienda (pedido #{{ prev.orderId }} del {{ prev.createdAt | date:'dd/MM/yyyy' }}):

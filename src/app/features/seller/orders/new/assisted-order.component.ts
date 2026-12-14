@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -39,7 +39,7 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; hint: string }[] =
 @Component({
   selector: 'app-assisted-order',
   standalone: true,
-  imports: [NgFor, NgIf, FormsModule, RouterLink, DecimalPipe, DatePipe, CurrencyCopPipe],
+  imports: [NgFor, NgIf, FormsModule, RouterLink, DecimalPipe, DatePipe, TitleCasePipe, CurrencyCopPipe],
   templateUrl: './assisted-order.component.html',
   styleUrl: './assisted-order.component.scss',
 })
@@ -61,11 +61,16 @@ export class AssistedOrderComponent {
   phone        = signal('');
   customer     = signal<AssistedCustomer | null>(null);
   lookingUp    = signal(false);
+  lookupFailed = signal(false);
   /** Pedido anterior del que se llenaron datos vacíos del formulario. */
   prefilledFrom = signal<AssistedLastOrder | null>(null);
 
   emailValid   = computed(() => emailValidator({ value: this.email().trim() } as any) === null && !!this.email().trim());
   emailsMatch  = computed(() => this.email().trim().toLowerCase() === this.emailConfirm().trim().toLowerCase());
+  /** A known email (account or previous order) is already proof it is typed right; only a new one is asked twice. */
+  emailIsKnown = computed(() => !!this.customer()?.registered || !!this.customer()?.lastOrder);
+  needsEmailConfirm = computed(() => this.emailValid() && !this.lookingUp() && !this.emailIsKnown()
+    && (!!this.customer() || this.lookupFailed()));
 
   // ── Productos ────────────────────────────────────────────────
   products        = signal<SellerProduct[]>([]);
@@ -139,7 +144,8 @@ export class AssistedOrderComponent {
   missing = computed(() => {
     const m: string[] = [];
     if (!this.emailValid()) m.push('correo válido');
-    else if (!this.emailsMatch()) m.push('confirmar el correo');
+    else if (!this.customer() && !this.lookupFailed()) m.push('verificar el correo (sal del campo)');
+    else if (this.needsEmailConfirm() && !this.emailsMatch()) m.push('confirmar el correo');
     if (!this.name().trim() || !this.lastname().trim()) m.push('nombre y apellido');
     if (!this.phone().trim()) m.push('teléfono');
     if (!this.lines().length) m.push('al menos un producto');
@@ -169,6 +175,7 @@ export class AssistedOrderComponent {
   onEmailBlur() {
     const storeId = this.storeId();
     this.customer.set(null);
+    this.lookupFailed.set(false);
     if (!storeId || !this.emailValid()) return;
     this.lookingUp.set(true);
     this.assistedService.lookupCustomer(storeId, this.email().trim()).pipe(take(1)).subscribe({
@@ -178,7 +185,8 @@ export class AssistedOrderComponent {
         if (c.lastOrder) this.prefillFrom(c.lastOrder);
         else this.prefilledFrom.set(null);
       },
-      error: () => this.lookingUp.set(false),
+      // Without the lookup we can't tell whether the email exists, so it falls back to asking twice
+      error: () => { this.lookingUp.set(false); this.lookupFailed.set(true); },
     });
   }
 
@@ -188,8 +196,8 @@ export class AssistedOrderComponent {
     const fill = (field: { (): string; set(v: string): void }, value: string | null) => {
       if (!field().trim() && value) { field.set(value); filled = true; }
     };
-    fill(this.name, o.name);
-    fill(this.lastname, o.lastname);
+    fill(this.name, this.titleCase(o.name));
+    fill(this.lastname, this.titleCase(o.lastname));
     fill(this.phone, o.phone);
 
     if (!this.address().trim() && o.shippingAddress) {
@@ -473,6 +481,11 @@ export class AssistedOrderComponent {
       case 'COUPON_INVALID':                    return this.couponMessage(apiMessage(err, 'El cupón no es válido.'));
       default:                                  return apiMessage(err, 'No se pudo crear el pedido.');
     }
+  }
+
+  /** Names are stored lowercase; "juan pablo" → "Juan Pablo". */
+  private titleCase(text: string | null): string | null {
+    return text && text.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
   }
 
   private normalize(text: string): string {
